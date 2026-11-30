@@ -1,0 +1,65 @@
+{
+  "trained_at": "2026-11-30T05:38:12.144667+00:00",
+  "train_samples": 24500,
+  "positive_samples": 18750,
+  "negative_samples": 5750,
+  "models": {
+    "logistic_regression": {
+      "key": "logistic_regression",
+      "name": "TF-IDF + Logistic Regression",
+      "version": "1.0.0",
+      "artifact_path": "artifacts\\models\\logistic_regression.joblib",
+      "training_time_sec": 2.545,
+      "status": "trained"
+    },
+    "linear_svm": {
+      "key": "linear_svm",
+      "name": "TF-IDF + Linear SVM (Calibrated)",
+      "version": "1.0.0",
+      "artifact_path": "artifacts\\models\\linear_svm.joblib",
+      "training_time_sec": 2.954,
+      "status": "trained"
+    },
+    "naive_bayes": {
+      "key": "naive_bayes",
+      "name": "TF-IDF + Multinomial Naive Bayes",
+      "version": "1.0.0",
+      "artifact_path": "artifacts\\models\\naive_bayes.joblib",
+      "training_time_sec": 2.233,
+      "status": "trained"
+    },
+    "random_forest": {
+      "key": "random_forest",
+      "name": "TF-IDF + Random Forest",
+      "version": "1.0.0",
+      "artifact_path": "artifacts\\models\\random_forest.joblib",
+      "training_time_sec": 5.045,
+      "status": "trained"
+    },
+    "xgboost": {
+      "key": "xgboost",
+      "name": "TF-IDF + XGBoost",
+      "version": "1.0.0",
+      "artifact_path": "artifacts\\models\\xgboost.joblib",
+      "training_time_sec": 40.003,
+      "status": "trained"
+    }
+  },
+  "category_classifier": {
+    "training_time_sec": 4.727,
+    "classes": [
+      "Caught-in/between incidents",
+      "Electrical hazards",
+      "Fall from height",
+      "Hazardous energy exposure",
+      "Heavy equipment incidents",
+      "Other SIF precursor"
+    ]
+  },
+  "optional_bert": {
+    "key": "bert_transformer",
+    "name": "Fine-tuned BERT (Optional)",
+    "status": "not_trained",
+    "reason": "Optional transformers/torch packages not installed in runtime environment; BERT fine-tuning not executed."
+  }
+}
