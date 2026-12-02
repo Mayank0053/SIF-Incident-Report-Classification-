@@ -1,6 +1,7 @@
 import React from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { Layout } from './components/Layout';
+import { AllInOneHubPage } from './pages/AllInOneHubPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { AnalyzePage } from './pages/AnalyzePage';
 import { BatchPage } from './pages/BatchPage';
@@ -15,6 +16,7 @@ export function App() {
       <Routes>
         <Route path="/" element={<Layout />}>
           <Route index element={<DashboardPage />} />
+          <Route path="hub" element={<AllInOneHubPage />} />
           <Route path="analyze" element={<AnalyzePage />} />
           <Route path="batch" element={<BatchPage />} />
           <Route path="history" element={<HistoryPage />} />
@@ -28,4 +30,3 @@ export function App() {
 }
 
 export default App;
-

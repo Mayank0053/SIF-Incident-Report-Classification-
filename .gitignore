@@ -1,0 +1,17 @@
+# Python & Virtual Environments
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.db
+*.sqlite3
+
+# Node & Frontend build artifacts
+frontend/node_modules/
+frontend/dist/
+
+# Environment & Local Secrets
+.env
+backend/.env
+frontend/.env

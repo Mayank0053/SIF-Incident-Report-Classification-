@@ -20,6 +20,7 @@ import {
 } from 'recharts';
 import { safetyApi } from '../api/client';
 import { PredictionResult } from '../types';
+import { getIncidentVisual } from '../utils/incidentImages';
 
 const PRESET_EXAMPLES = [
   {
@@ -279,7 +280,21 @@ export const AnalyzePage: React.FC = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div className="rounded-xl overflow-hidden border border-slate-200 bg-slate-50">
+              {(() => {
+                const visual = getIncidentVisual(result.precursor_category, result.narrative);
+                return (
+                  <>
+                    <img src={visual.src} alt={visual.alt} className="w-full h-48 object-cover" />
+                    <div className="p-3 text-xs text-slate-600">
+                      <div className="font-semibold text-slate-800">Matched Hazard Context</div>
+                      <div>{visual.caption}</div>
+                    </div>
+                  </>
+                );
+              })()}
+            </div>
             <div className="space-y-4">
               <div>
                 <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">

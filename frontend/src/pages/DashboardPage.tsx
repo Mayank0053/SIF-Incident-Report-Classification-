@@ -23,6 +23,7 @@ import {
   YAxis,
 } from 'recharts';
 import { safetyApi } from '../api/client';
+import { getIncidentVisual } from '../utils/incidentImages';
 
 const RISK_COLORS: Record<string, string> = {
   High: '#dc2626',
@@ -261,17 +262,27 @@ export const DashboardPage: React.FC = () => {
             {(summary?.high_priority_reports || []).length === 0 ? (
               <p className="text-xs text-slate-500">No high-priority reports logged yet.</p>
             ) : (
-              summary.high_priority_reports.map((r: any) => (
-                <div key={r.id} className="p-3 rounded-lg border border-red-100 bg-red-50/40">
-                  <div className="flex items-center justify-between text-xs mb-1">
-                    <span className="font-semibold text-slate-800">{r.incident_code}</span>
-                    <span className="px-2 py-0.5 rounded-full bg-red-100 text-red-700 font-medium">
-                      {(r.confidence_score * 100).toFixed(1)}% • {r.precursor_category}
-                    </span>
+              summary.high_priority_reports.map((r: any) => {
+                const visual = getIncidentVisual(r.precursor_category, r.narrative);
+                return (
+                  <div key={r.id} className="p-3 rounded-lg border border-red-100 bg-red-50/40 flex items-start gap-3">
+                    <img
+                      src={visual.src}
+                      alt={visual.alt}
+                      className="w-16 h-14 rounded-lg object-cover shrink-0 border border-red-200"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between text-xs mb-1 gap-2">
+                        <span className="font-semibold text-slate-800">{r.incident_code}</span>
+                        <span className="px-2 py-0.5 rounded-full bg-red-100 text-red-700 font-medium truncate">
+                          {(r.confidence_score * 100).toFixed(1)}% • {r.precursor_category}
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-600 line-clamp-2">{r.narrative}</p>
+                    </div>
                   </div>
-                  <p className="text-xs text-slate-600 line-clamp-2">{r.narrative}</p>
-                </div>
-              ))
+                );
+              })
             )}
           </div>
         </div>
@@ -287,30 +298,40 @@ export const DashboardPage: React.FC = () => {
             {(summary?.recent_assessments || []).length === 0 ? (
               <p className="text-xs text-slate-500">No assessments recorded yet.</p>
             ) : (
-              summary.recent_assessments.slice(0, 5).map((r: any) => (
-                <div key={r.id} className="py-2.5 flex items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-semibold text-slate-800">{r.incident_code}</span>
-                      {r.is_synthetic_demo && (
-                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">
-                          Synthetic Demo
-                        </span>
-                      )}
+              summary.recent_assessments.slice(0, 5).map((r: any) => {
+                const visual = getIncidentVisual(r.precursor_category, r.narrative);
+                return (
+                  <div key={r.id} className="py-2.5 flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <img
+                        src={visual.src}
+                        alt={visual.alt}
+                        className="w-11 h-11 rounded-lg object-cover shrink-0 border border-slate-200"
+                      />
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-semibold text-slate-800">{r.incident_code}</span>
+                          {r.is_synthetic_demo && (
+                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">
+                              Synthetic Demo
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs text-slate-500 truncate">{r.narrative}</p>
+                      </div>
                     </div>
-                    <p className="text-xs text-slate-500 truncate">{r.narrative}</p>
+                    <span
+                      className={`shrink-0 px-2 py-0.5 rounded-full text-xs font-medium ${
+                        r.classification === 1
+                          ? 'bg-red-50 text-red-700 border border-red-200'
+                          : 'bg-teal-50 text-teal-700 border border-teal-200'
+                      }`}
+                    >
+                      {r.classification === 1 ? 'SIF Precursor' : 'Non-SIF'}
+                    </span>
                   </div>
-                  <span
-                    className={`shrink-0 px-2 py-0.5 rounded-full text-xs font-medium ${
-                      r.classification === 1
-                        ? 'bg-red-50 text-red-700 border border-red-200'
-                        : 'bg-teal-50 text-teal-700 border border-teal-200'
-                    }`}
-                  >
-                    {r.classification === 1 ? 'SIF Precursor' : 'Non-SIF'}
-                  </span>
-                </div>
-              ))
+                );
+              })
             )}
           </div>
         </div>

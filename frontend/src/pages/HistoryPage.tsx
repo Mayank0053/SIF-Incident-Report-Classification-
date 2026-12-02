@@ -1,13 +1,17 @@
 import React, { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Download, Eye, Search, Trash2, X } from 'lucide-react';
 import { safetyApi } from '../api/client';
 import { IncidentItem } from '../types';
+import { getIncidentVisual } from '../utils/incidentImages';
 
 export const HistoryPage: React.FC = () => {
+  const [searchParams] = useSearchParams();
+  const initialQ = searchParams.get('q') || '';
   const [items, setItems] = useState<IncidentItem[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(initialQ);
   const [classification, setClassification] = useState<string>('');
   const [priority, setPriority] = useState<string>('');
   const [selected, setSelected] = useState<IncidentItem | null>(null);
@@ -31,8 +35,16 @@ export const HistoryPage: React.FC = () => {
   };
 
   useEffect(() => {
+    const qParam = searchParams.get('q') || '';
+    if (qParam !== search) {
+      setSearch(qParam);
+      setPage(1);
+    }
+  }, [searchParams]);
+
+  useEffect(() => {
     fetchIncidents();
-  }, [page, classification, priority]);
+  }, [page, classification, priority, search]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -131,6 +143,7 @@ export const HistoryPage: React.FC = () => {
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-50 text-slate-600 border-b border-slate-200">
               <tr>
+                <th className="py-3 px-4">Photo</th>
                 <th className="py-3 px-4">Incident ID</th>
                 <th className="py-3 px-4">Narrative Summary</th>
                 <th className="py-3 px-4">Classification</th>
@@ -144,19 +157,28 @@ export const HistoryPage: React.FC = () => {
             <tbody className="divide-y divide-slate-100">
               {loading ? (
                 <tr>
-                  <td colSpan={8} className="py-8 text-center text-slate-500">
+                  <td colSpan={9} className="py-8 text-center text-slate-500">
                     Loading incident history...
                   </td>
                 </tr>
               ) : items.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-8 text-center text-slate-500">
+                  <td colSpan={9} className="py-8 text-center text-slate-500">
                     No matching incident records found.
                   </td>
                 </tr>
               ) : (
-                items.map((item) => (
+                items.map((item) => {
+                  const visual = getIncidentVisual(item.precursor_category, item.narrative);
+                  return (
                   <tr key={item.id} className="hover:bg-slate-50">
+                    <td className="py-2.5 px-4">
+                      <img
+                        src={visual.src}
+                        alt={visual.alt}
+                        className="w-12 h-10 rounded-md object-cover border border-slate-200"
+                      />
+                    </td>
                     <td className="py-3 px-4 font-semibold text-slate-800 whitespace-nowrap">
                       {item.incident_code}
                       {item.is_synthetic_demo && (
@@ -216,7 +238,8 @@ export const HistoryPage: React.FC = () => {
                       </button>
                     </td>
                   </tr>
-                ))
+                  );
+                })
               )}
             </tbody>
           </table>
@@ -262,6 +285,15 @@ export const HistoryPage: React.FC = () => {
               <button onClick={() => setSelected(null)} className="p-1 text-slate-400 hover:text-slate-700">
                 <X className="w-5 h-5" />
               </button>
+            </div>
+
+            <div className="rounded-xl overflow-hidden border border-slate-200">
+              {(() => {
+                const visual = getIncidentVisual(selected.precursor_category, selected.narrative);
+                return (
+                  <img src={visual.src} alt={visual.alt} className="w-full h-44 object-cover" />
+                );
+              })()}
             </div>
 
             <div className="text-sm text-slate-800 bg-slate-50 p-3.5 rounded-lg border border-slate-200">

@@ -11,6 +11,7 @@ import {
 } from 'recharts';
 import { safetyApi } from '../api/client';
 import { DemoExampleEvaluation } from '../types';
+import { getIncidentVisual } from '../utils/incidentImages';
 
 export const ReportsPage: React.FC = () => {
   const [summary, setSummary] = useState<any>(null);
@@ -144,6 +145,7 @@ export const ReportsPage: React.FC = () => {
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-50 text-slate-600 border-b border-slate-200">
               <tr>
+                <th className="py-3 px-4">Photo</th>
                 <th className="py-3 px-4">ID (Synthetic)</th>
                 <th className="py-3 px-4">Narrative</th>
                 <th className="py-3 px-3">Expected Demo</th>
@@ -154,8 +156,17 @@ export const ReportsPage: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {(demoData?.examples || []).map((ex) => (
+              {(demoData?.examples || []).map((ex) => {
+                const visual = getIncidentVisual(ex.predicted_category, ex.narrative);
+                return (
                 <tr key={ex.incident_code} className="hover:bg-slate-50 align-top">
+                  <td className="py-3 px-4">
+                    <img
+                      src={visual.src}
+                      alt={visual.alt}
+                      className="w-16 h-12 rounded-lg object-cover border border-slate-200"
+                    />
+                  </td>
                   <td className="py-3 px-4 font-semibold text-slate-800 whitespace-nowrap">
                     {ex.incident_code}
                     <div className="text-[10px] font-normal text-slate-400">Synthetic</div>
@@ -192,7 +203,8 @@ export const ReportsPage: React.FC = () => {
                     )}
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </div>
