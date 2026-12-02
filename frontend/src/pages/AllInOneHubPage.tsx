@@ -65,6 +65,7 @@ export const AllInOneHubPage: React.FC = () => {
   // Incident feed filter
   const [feedSearch, setFeedSearch] = useState('');
   const [feedFilter, setFeedFilter] = useState<'all' | 'sif' | 'non_sif' | 'high'>('all');
+  const [visibleCount, setVisibleCount] = useState<number>(24);
   const [seeding, setSeeding] = useState(false);
 
   // Compact Batch CSV state
@@ -79,7 +80,7 @@ export const AllInOneHubPage: React.FC = () => {
     try {
       const [sumData, incData, perfData] = await Promise.all([
         safetyApi.getDashboardSummary(),
-        safetyApi.getIncidents({ page: 1, page_size: 40 }),
+        safetyApi.getIncidents({ page: 1, page_size: 200 }),
         safetyApi.getModelsPerformance(),
       ]);
       setSummary(sumData);
@@ -444,8 +445,9 @@ export const AllInOneHubPage: React.FC = () => {
             No incidents match the current filter. Analyze a narrative above or click "Ensure 10 Sample Incidents Loaded".
           </div>
         ) : (
+          <>
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-            {filteredIncidents.map((inc) => {
+            {filteredIncidents.slice(0, visibleCount).map((inc) => {
               const visual = getIncidentVisual(inc.precursor_category, inc.narrative);
               return (
                 <article
@@ -524,6 +526,23 @@ export const AllInOneHubPage: React.FC = () => {
               );
             })}
           </div>
+          {filteredIncidents.length > visibleCount && (
+            <div className="pt-3 flex flex-wrap items-center justify-center gap-3">
+              <button
+                onClick={() => setVisibleCount((c) => c + 24)}
+                className="px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700"
+              >
+                Show 24 More ({filteredIncidents.length - visibleCount} remaining)
+              </button>
+              <button
+                onClick={() => setVisibleCount(filteredIncidents.length)}
+                className="px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-xs font-medium text-white"
+              >
+                Show All ({filteredIncidents.length})
+              </button>
+            </div>
+          )}
+          </>
         )}
       </section>
 
