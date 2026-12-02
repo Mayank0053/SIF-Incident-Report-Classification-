@@ -69,7 +69,10 @@ export const Layout: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex bg-slate-50 text-slate-900">
+    <div
+      className="min-h-screen flex text-slate-900 bg-slate-900 bg-cover bg-center bg-fixed"
+      style={{ backgroundImage: "url('/images/incident-bg.jpg')" }}
+    >
       {/* Mobile Sidebar Backdrop */}
       {mobileOpen && (
         <div
@@ -80,7 +83,7 @@ export const Layout: React.FC = () => {
 
       {/* Dark Navy & Slate Enterprise Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 lg:static bg-slate-900 text-slate-200 flex flex-col shrink-0 border-r border-slate-800 transition-all duration-200 ${
+        className={`fixed inset-y-0 left-0 z-50 lg:static bg-slate-900/95 backdrop-blur-md text-slate-200 flex flex-col shrink-0 border-r border-slate-800 transition-all duration-200 ${
           mobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         } ${collapsed ? 'lg:w-20' : 'w-68'}`}
       >
@@ -170,10 +173,10 @@ export const Layout: React.FC = () => {
         </div>
       </aside>
 
-      {/* Main Content Shell */}
-      <div className="flex-1 flex flex-col min-w-0">
+      {/* Main Content Shell with Translucent Backdrop over Incident Background */}
+      <div className="flex-1 flex flex-col min-w-0 bg-slate-100/75 backdrop-blur-[1.5px]">
         {/* Top Accessible Quick-Action Navigation Bar */}
-        <header className="bg-white border-b border-slate-200 px-4 lg:px-6 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <header className="bg-white/92 backdrop-blur-md border-b border-slate-200/90 px-4 lg:px-6 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-3">
             <button
               onClick={() => setMobileOpen(true)}
