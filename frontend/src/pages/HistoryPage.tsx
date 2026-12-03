@@ -29,6 +29,8 @@ export const HistoryPage: React.FC = () => {
       });
       setItems(data.items || []);
       setTotal(data.total || 0);
+    } catch (err) {
+      console.error('Failed to fetch incidents:', err);
     } finally {
       setLoading(false);
     }

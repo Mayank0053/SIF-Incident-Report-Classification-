@@ -90,6 +90,8 @@ export const AllInOneHubPage: React.FC = () => {
       setActiveModelKey(activeKey);
       setSelectedModel(activeKey);
       setThreshold(perfData.active_threshold ?? 0.3);
+    } catch (err) {
+      console.error('Failed to load hub data:', err);
     } finally {
       setLoadingPage(false);
     }

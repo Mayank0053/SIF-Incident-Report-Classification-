@@ -19,7 +19,7 @@ import {
   UserCheck,
   X,
 } from 'lucide-react';
-import { safetyApi } from '../api/client';
+import { API_BASE_URL, safetyApi } from '../api/client';
 
 const navItems = [
   { to: '/hub', label: 'All-in-One Hub', desc: 'Everything in one view', icon: Layers },
@@ -40,6 +40,7 @@ export const Layout: React.FC = () => {
     active_threshold: number;
   } | null>(null);
   const [backendOnline, setBackendOnline] = useState<boolean>(false);
+  const [healthChecked, setHealthChecked] = useState<boolean>(false);
   const [collapsed, setCollapsed] = useState<boolean>(false);
   const [mobileOpen, setMobileOpen] = useState<boolean>(false);
   const [quickQuery, setQuickQuery] = useState<string>('');
@@ -51,6 +52,8 @@ export const Layout: React.FC = () => {
       setBackendOnline(data.status === 'healthy');
     } catch {
       setBackendOnline(false);
+    } finally {
+      setHealthChecked(true);
     }
   };
 
@@ -253,7 +256,12 @@ export const Layout: React.FC = () => {
         </header>
 
         {/* Page Content */}
-        <main className="flex-1 p-4 lg:p-6 overflow-y-auto">
+        <main className="flex-1 p-4 lg:p-6 overflow-y-auto space-y-4">
+          {healthChecked && !backendOnline && (
+            <div className="rounded-xl border border-amber-300 bg-amber-50/95 px-4 py-3 text-xs text-amber-900 shadow-xs">
+              <strong>Backend API unreachable ({API_BASE_URL}):</strong> Static hosting (such as Netlify) serves only the React frontend. Deploy the FastAPI backend (e.g. Render Web Service via <code>render.yaml</code>) and set <code>VITE_API_BASE_URL</code> in your hosting environment variables, or start the local backend on port 8000.
+            </div>
+          )}
           <Outlet />
         </main>
       </div>

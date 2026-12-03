@@ -18,15 +18,21 @@ export const ModelsPage: React.FC = () => {
   const [dataset, setDataset] = useState<any>(null);
   const [selectedKey, setSelectedKey] = useState<string>('logistic_regression');
   const [activating, setActivating] = useState(false);
+  const [loadError, setLoadError] = useState('');
 
   const loadAll = async () => {
-    const [p, d] = await Promise.all([
-      safetyApi.getModelsPerformance(),
-      safetyApi.getDatasetStatus(),
-    ]);
-    setPerf(p);
-    setDataset(d);
-    if (p.active_model_key) setSelectedKey(p.active_model_key);
+    setLoadError('');
+    try {
+      const [p, d] = await Promise.all([
+        safetyApi.getModelsPerformance(),
+        safetyApi.getDatasetStatus(),
+      ]);
+      setPerf(p);
+      setDataset(d);
+      if (p.active_model_key) setSelectedKey(p.active_model_key);
+    } catch (err: any) {
+      setLoadError(err?.response?.data?.detail || 'Unable to load model metrics from the backend API.');
+    }
   };
 
   useEffect(() => {
@@ -42,6 +48,20 @@ export const ModelsPage: React.FC = () => {
       setActivating(false);
     }
   };
+
+  if (loadError) {
+    return (
+      <div className="bg-white rounded-xl border border-red-200 p-6 text-sm text-red-700 space-y-3">
+        <div>{loadError}</div>
+        <button
+          onClick={loadAll}
+          className="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-medium"
+        >
+          Retry
+        </button>
+      </div>
+    );
+  }
 
   if (!perf) {
     return <div className="p-8 text-sm text-slate-500">Loading model evaluation metrics...</div>;

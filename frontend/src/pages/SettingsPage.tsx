@@ -7,19 +7,30 @@ export const SettingsPage: React.FC = () => {
   const [activeKey, setActiveKey] = useState('');
   const [threshold, setThreshold] = useState(0.3);
   const [savedMsg, setSavedMsg] = useState('');
+  const [errorMsg, setErrorMsg] = useState('');
 
   useEffect(() => {
-    safetyApi.getModels().then((data) => {
-      setModels(data.models || []);
-      setActiveKey(data.active_model_key || '');
-      setThreshold(data.active_threshold ?? 0.3);
-    });
+    safetyApi
+      .getModels()
+      .then((data) => {
+        setModels(data.models || []);
+        setActiveKey(data.active_model_key || '');
+        setThreshold(data.active_threshold ?? 0.3);
+      })
+      .catch(() => {
+        setErrorMsg('Unable to load model settings from the backend API.');
+      });
   }, []);
 
   const handleSave = async () => {
     setSavedMsg('');
-    await safetyApi.activateModel(activeKey, threshold);
-    setSavedMsg('Active model and operating threshold persisted to database.');
+    setErrorMsg('');
+    try {
+      await safetyApi.activateModel(activeKey, threshold);
+      setSavedMsg('Active model and operating threshold persisted to database.');
+    } catch (err: any) {
+      setErrorMsg(err?.response?.data?.detail || 'Failed to save settings to the backend.');
+    }
   };
 
   return (
@@ -64,6 +75,12 @@ export const SettingsPage: React.FC = () => {
             className="w-full accent-teal-600"
           />
         </div>
+
+        {errorMsg && (
+          <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700">
+            {errorMsg}
+          </div>
+        )}
 
         {savedMsg && (
           <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-800">

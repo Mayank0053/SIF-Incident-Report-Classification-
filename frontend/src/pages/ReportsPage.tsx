@@ -35,6 +35,8 @@ export const ReportsPage: React.FC = () => {
       setSummary(sum);
       setCategories(cat.categories || []);
       setDemoData(demo);
+    } catch (err) {
+      console.error('Failed to load reports:', err);
     } finally {
       setLoadingDemo(false);
     }

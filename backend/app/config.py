@@ -16,6 +16,7 @@ class Settings(BaseSettings):
 
     # Security & CORS
     CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000"
+    CORS_ORIGIN_REGEX: str = r"^https://.*\.(netlify\.app|onrender\.com)$"
     DEMO_AUTH_USERNAME: str = "safety.lead@enterprise.local"
     DEMO_AUTH_PASSWORD: str = "SIF-Safety-2026!"
     AUTH_TOKEN_SECRET: str = "dev-sif-token-change-in-production"

@@ -52,11 +52,16 @@ export const AnalyzePage: React.FC = () => {
   const [result, setResult] = useState<PredictionResult | null>(null);
 
   useEffect(() => {
-    safetyApi.getModels().then((data) => {
-      setModels(data.models || []);
-      setSelectedModel(data.active_model_key || 'logistic_regression');
-      setThreshold(data.active_threshold ?? 0.3);
-    });
+    safetyApi
+      .getModels()
+      .then((data) => {
+        setModels(data.models || []);
+        setSelectedModel(data.active_model_key || 'logistic_regression');
+        setThreshold(data.active_threshold ?? 0.3);
+      })
+      .catch(() => {
+        setError('Unable to reach the backend model API. Check that the FastAPI server is running and VITE_API_BASE_URL is configured.');
+      });
   }, []);
 
   const handleModelChange = (key: string) => {
