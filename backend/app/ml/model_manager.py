@@ -32,6 +32,7 @@ class ModelManager:
         self.artifacts_dir = artifacts_dir
         self.models_dir = artifacts_dir / "models"
         self.pipelines: Dict[str, Any] = {}
+        self.shap_explainers: Dict[str, Any] = {}
         self.category_pipeline: Optional[Any] = None
         self.evaluation_report: Dict[str, Any] = {}
         self.dataset_metadata: Dict[str, Any] = {}
@@ -59,6 +60,7 @@ class ModelManager:
             self.active_threshold = float(reg.get("active_threshold", 0.50))
 
         self.pipelines.clear()
+        self.shap_explainers.clear()
         if self.models_dir.exists():
             for model_file in self.models_dir.glob("*.joblib"):
                 key = model_file.stem
@@ -122,13 +124,13 @@ class ModelManager:
             log_ratio = clf.feature_log_prob_[1] - clf.feature_log_prob_[0]
             for i, idx in enumerate(nonzero_indices):
                 weights[i] = float(vec[0, idx] * log_ratio[idx])
-        elif use_shap and model_key in ("xgboost", "random_forest"):
+        elif use_shap and model_key == "xgboost":
             try:
                 import shap
-                explainer = shap.TreeExplainer(clf)
-                dense_row = vec.toarray()
-                shap_vals = explainer.shap_values(dense_row)
-                # Handle list output (RF binary) vs 2D array (XGBoost)
+                if model_key not in self.shap_explainers:
+                    self.shap_explainers[model_key] = shap.TreeExplainer(clf)
+                explainer = self.shap_explainers[model_key]
+                shap_vals = explainer.shap_values(vec)
                 if isinstance(shap_vals, list):
                     sv = shap_vals[1][0]
                 elif shap_vals.ndim == 3:
@@ -143,6 +145,19 @@ class ModelManager:
                 if importances is not None:
                     for i, idx in enumerate(nonzero_indices):
                         weights[i] = float(vec[0, idx] * importances[idx])
+        elif use_shap and model_key == "random_forest":
+            # Fast batched leave-one-token-out sensitivity (<50ms vs ~24s deep-forest TreeExplainer)
+            from scipy.sparse import vstack
+            base_prob = float(clf.predict_proba(vec)[0][1])
+            masked_rows = []
+            for idx in nonzero_indices:
+                row_copy = vec.copy().tolil()
+                row_copy[0, idx] = 0.0
+                masked_rows.append(row_copy.tocsr())
+            batch = vstack(masked_rows)
+            masked_probs = clf.predict_proba(batch)[:, 1]
+            for i, mp in enumerate(masked_probs):
+                weights[i] = float(base_prob - mp)
         elif hasattr(clf, "feature_importances_"):
             importances = clf.feature_importances_
             for i, idx in enumerate(nonzero_indices):
