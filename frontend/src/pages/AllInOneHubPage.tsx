@@ -71,6 +71,7 @@ export const AllInOneHubPage: React.FC = () => {
   // Compact Batch CSV state
   const [csvFile, setCsvFile] = useState<File | null>(null);
   const [csvCol, setCsvCol] = useState('narrative');
+  const [csvIdCol, setCsvIdCol] = useState('');
   const [batchLoading, setBatchLoading] = useState(false);
   const [batchSummary, setBatchSummary] = useState<any>(null);
   const [batchError, setBatchError] = useState('');
@@ -142,6 +143,28 @@ export const AllInOneHubPage: React.FC = () => {
     await loadAll();
   };
 
+  const handleCsvFileSelect = (file: File | null) => {
+    setCsvFile(file);
+    setBatchError('');
+    setBatchSummary(null);
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const firstLine = String(e.target?.result || '').split(/\r?\n/)[0];
+      if (firstLine) {
+        const cols = firstLine
+          .split(',')
+          .map((c) => c.replace(/^\uFEFF/, '').replace(/^"|"$/g, '').trim())
+          .filter(Boolean);
+        const matchNarr = cols.find((c) => /narrative|description|report|text/i.test(c));
+        if (matchNarr) setCsvCol(matchNarr);
+        const matchId = cols.find((c) => /^id$|incident_id|code/i.test(c));
+        setCsvIdCol(matchId || '');
+      }
+    };
+    reader.readAsText(file.slice(0, 4096));
+  };
+
   const handleBatchUpload = async () => {
     if (!csvFile) return;
     setBatchLoading(true);
@@ -150,12 +173,13 @@ export const AllInOneHubPage: React.FC = () => {
       const fd = new FormData();
       fd.append('file', csvFile);
       fd.append('narrative_column', csvCol);
+      if (csvIdCol) fd.append('id_column', csvIdCol);
       fd.append('save_to_db', 'true');
       const res = await safetyApi.predictBatch(fd);
       setBatchSummary(res);
       await loadAll();
     } catch (err: any) {
-      setBatchError(err?.response?.data?.detail || 'Batch CSV upload failed.');
+      setBatchError(err?.response?.data?.detail || err?.message || 'Batch CSV upload failed.');
     } finally {
       setBatchLoading(false);
     }
@@ -578,7 +602,7 @@ export const AllInOneHubPage: React.FC = () => {
               <input
                 type="file"
                 accept=".csv"
-                onChange={(e) => setCsvFile(e.target.files?.[0] || null)}
+                onChange={(e) => handleCsvFileSelect(e.target.files?.[0] || null)}
                 className="text-xs text-slate-600 file:mr-2 file:py-1 file:px-2.5 file:rounded-md file:border-0 file:bg-teal-100 file:text-teal-800 file:text-xs"
               />
             </div>

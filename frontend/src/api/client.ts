@@ -21,9 +21,7 @@ export const safetyApi = {
 
   predictBatch: (formData: FormData) =>
     api
-      .post('/api/predict/batch', formData, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      })
+      .post('/api/predict/batch', formData, { timeout: 60000 })
       .then((r) => r.data),
 
   getIncidents: (params: Record<string, string | number | undefined>) =>

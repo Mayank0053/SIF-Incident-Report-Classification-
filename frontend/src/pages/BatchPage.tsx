@@ -31,7 +31,10 @@ export const BatchPage: React.FC = () => {
     reader.onload = (e) => {
       const firstLine = String(e.target?.result || '').split(/\r?\n/)[0];
       if (firstLine) {
-        const cols = firstLine.split(',').map((c) => c.replace(/^"|"$/g, '').trim());
+        const cols = firstLine
+          .split(',')
+          .map((c) => c.replace(/^\uFEFF/, '').replace(/^"|"$/g, '').trim())
+          .filter(Boolean);
         setHeaders(cols);
         const matchNarr = cols.find((c) => /narrative|description|report|text/i.test(c));
         if (matchNarr) setNarrativeCol(matchNarr);
@@ -55,7 +58,7 @@ export const BatchPage: React.FC = () => {
       const res = await safetyApi.predictBatch(fd);
       setBatchResult(res);
     } catch (err: any) {
-      setError(err?.response?.data?.detail || 'Batch processing failed.');
+      setError(err?.response?.data?.detail || err?.message || 'Batch processing failed.');
     } finally {
       setLoading(false);
     }

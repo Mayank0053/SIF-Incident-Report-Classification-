@@ -88,6 +88,25 @@ def test_batch_csv_prediction(client):
     assert body["failed"] == 1
 
 
+def test_batch_csv_reupload_idempotent_db(client):
+    csv_content = (
+        "incident_id,narrative\n"
+        "REUP-1,Worker fell 15 feet from unguarded scaffolding onto concrete slab.\n"
+        "REUP-2,Office worker tripped on carpet mat and twisted ankle on level floor.\n"
+    )
+    for _ in range(2):
+        files = {"file": ("reup.csv", io.BytesIO(csv_content.encode("utf-8")), "text/csv")}
+        data = {"narrative_column": "narrative", "id_column": "incident_id", "save_to_db": "true"}
+        res = client.post("/api/predict/batch", files=files, data=data)
+        assert res.status_code == 200
+        assert res.json()["successful"] == 2
+
+    # Cleanup
+    hist = client.get("/api/incidents?search=REUP-").json()
+    for item in hist["items"]:
+        client.delete(f"/api/incidents/{item['id']}")
+
+
 def test_models_and_performance_endpoints(client):
     res = client.get("/api/models/performance")
     assert res.status_code == 200

@@ -116,11 +116,28 @@ async def predict_batch_csv(
         decoded = raw_bytes.decode("latin-1")
 
     reader = csv.DictReader(io.StringIO(decoded))
-    if not reader.fieldnames or narrative_column not in reader.fieldnames:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Column '{narrative_column}' not found in CSV. Available columns: {reader.fieldnames}",
-        )
+    if not reader.fieldnames:
+        raise HTTPException(status_code=400, detail="CSV file is empty or missing headers.")
+
+    clean_fieldnames = [f.strip().lstrip("\ufeff") for f in reader.fieldnames]
+    reader.fieldnames = clean_fieldnames
+
+    # Case-insensitive fallback if user typed slightly different casing
+    target_narr_col = narrative_column.strip()
+    if target_narr_col not in clean_fieldnames:
+        lower_map = {f.lower(): f for f in clean_fieldnames}
+        if target_narr_col.lower() in lower_map:
+            target_narr_col = lower_map[target_narr_col.lower()]
+        else:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Column '{narrative_column}' not found in CSV. Available columns: {clean_fieldnames}",
+            )
+
+    target_id_col = id_column.strip() if id_column else None
+    if target_id_col and target_id_col not in clean_fieldnames:
+        lower_map = {f.lower(): f for f in clean_fieldnames}
+        target_id_col = lower_map.get(target_id_col.lower())
 
     rows = list(reader)
     if len(rows) > settings.MAX_BATCH_ROWS:
@@ -141,18 +158,22 @@ async def predict_batch_csv(
     )
 
     seen_clean_texts = set()
+    seen_codes = set()
     results = []
     successful = 0
     failed = 0
     duplicates = 0
 
     for idx, row in enumerate(rows, start=1):
-        raw_text = row.get(narrative_column, "") or ""
+        raw_text = row.get(target_narr_col, "") or ""
         inc_code = (
-            sanitize_input_text(row.get(id_column, ""))[:64]
-            if id_column and row.get(id_column)
+            sanitize_input_text(row.get(target_id_col, ""))[:64]
+            if target_id_col and row.get(target_id_col)
             else f"BATCH-{uuid.uuid4().hex[:8].upper()}"
         )
+        if inc_code in seen_codes:
+            inc_code = f"{inc_code[:56]}-{idx}"
+        seen_codes.add(inc_code)
 
         cleaned = clean_narrative(raw_text)
         if len(cleaned) < 15:
@@ -184,26 +205,47 @@ async def predict_batch_csv(
                 use_shap=False,  # Fast exact/importance explanations for batch throughput
             )
             if save_to_db:
-                db.add(IncidentRecord(
-                    incident_code=inc_code,
-                    narrative=pred["sanitized_narrative"],
-                    clean_narrative=pred["clean_narrative"],
-                    classification=pred["classification"],
-                    classification_label=pred["classification_label"],
-                    confidence_score=pred["confidence_score"],
-                    threshold_used=pred["threshold_used"],
-                    review_priority=pred["review_priority"],
-                    precursor_category=pred["precursor_category"],
-                    model_key=pred["model_key"],
-                    model_version=pred["model_version"],
-                    contributing_phrases=pred["contributing_phrases"],
-                    negative_phrases=pred["negative_phrases"],
-                    explanation_summary=pred["explanation_summary"],
-                    recommended_action=pred["recommended_action"],
-                    human_review_status="Pending Safety Review" if pred["classification"] == 1 else "Routine Logged",
-                    is_synthetic_demo=False,
-                    source="batch",
-                ))
+                existing = db.query(IncidentRecord).filter(IncidentRecord.incident_code == inc_code).first()
+                review_status = "Pending Safety Review" if pred["classification"] == 1 else "Routine Logged"
+                if existing:
+                    existing.narrative = pred["sanitized_narrative"]
+                    existing.clean_narrative = pred["clean_narrative"]
+                    existing.classification = pred["classification"]
+                    existing.classification_label = pred["classification_label"]
+                    existing.confidence_score = pred["confidence_score"]
+                    existing.threshold_used = pred["threshold_used"]
+                    existing.review_priority = pred["review_priority"]
+                    existing.precursor_category = pred["precursor_category"]
+                    existing.model_key = pred["model_key"]
+                    existing.model_version = pred["model_version"]
+                    existing.contributing_phrases = pred["contributing_phrases"]
+                    existing.negative_phrases = pred["negative_phrases"]
+                    existing.explanation_summary = pred["explanation_summary"]
+                    existing.recommended_action = pred["recommended_action"]
+                    existing.human_review_status = review_status
+                    existing.source = "batch"
+                    existing.created_at = datetime.now(timezone.utc)
+                else:
+                    db.add(IncidentRecord(
+                        incident_code=inc_code,
+                        narrative=pred["sanitized_narrative"],
+                        clean_narrative=pred["clean_narrative"],
+                        classification=pred["classification"],
+                        classification_label=pred["classification_label"],
+                        confidence_score=pred["confidence_score"],
+                        threshold_used=pred["threshold_used"],
+                        review_priority=pred["review_priority"],
+                        precursor_category=pred["precursor_category"],
+                        model_key=pred["model_key"],
+                        model_version=pred["model_version"],
+                        contributing_phrases=pred["contributing_phrases"],
+                        negative_phrases=pred["negative_phrases"],
+                        explanation_summary=pred["explanation_summary"],
+                        recommended_action=pred["recommended_action"],
+                        human_review_status=review_status,
+                        is_synthetic_demo=False,
+                        source="batch",
+                    ))
             successful += 1
             results.append(BatchPredictItem(
                 row_index=idx,
